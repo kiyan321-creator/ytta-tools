@@ -15,7 +15,8 @@ class UserService() : IUserService.Stub() {
     constructor(context: Context) : this()
 
     private val mlbbAssetsDir = File("/storage/emulated/0/Android/data/com.mobile.legends/files/dragon2017/assets")
-    private val backupDir = File("/storage/emulated/0/Android/data/com.mobile.legends/files/dragon2017/ytta_backup")
+    private val backupDir = File("/storage/emulated/0/Download/YTTA_Backup")
+    private val addedListFile = File(backupDir, "added_files.txt")
     private val mlbbCacheDir = File("/storage/emulated/0/Android/data/com.mobile.legends/cache")
 
     override fun destroy() {
@@ -35,7 +36,15 @@ class UserService() : IUserService.Stub() {
             mlbbAssetsDir.mkdirs()
         }
 
-        var count = 0
+        var installedCount = 0
+        var backedUpCount = 0
+        var addedCount = 0
+        val newlyAddedPaths = LinkedHashSet<String>()
+
+        if (autoBackup && addedListFile.exists()) {
+            addedListFile.readLines().filter { it.isNotBlank() }.forEach { newlyAddedPaths.add(it) }
+        }
+
         return try {
             val canonicalDest = mlbbAssetsDir.canonicalPath
             ZipInputStream(BufferedInputStream(FileInputStream(zipFile))).use { zis ->
@@ -50,11 +59,18 @@ class UserService() : IUserService.Stub() {
                             continue
                         }
 
-                        if (autoBackup && targetFile.exists()) {
-                            val backupFile = File(backupDir, cleanPath)
-                            if (!backupFile.exists()) {
-                                backupFile.parentFile?.mkdirs()
-                                targetFile.copyTo(backupFile, overwrite = false)
+                        if (autoBackup) {
+                            if (targetFile.exists()) {
+                                val backupFile = File(backupDir, "files/$cleanPath")
+                                if (!backupFile.exists() && !newlyAddedPaths.contains(cleanPath)) {
+                                    backupFile.parentFile?.mkdirs()
+                                    targetFile.copyTo(backupFile, overwrite = false)
+                                    backedUpCount++
+                                }
+                            } else {
+                                if (newlyAddedPaths.add(cleanPath)) {
+                                    addedCount++
+                                }
                             }
                         }
 
@@ -65,16 +81,24 @@ class UserService() : IUserService.Stub() {
                                 fos.write(buffer, 0, len)
                             }
                         }
-                        count++
+                        installedCount++
                     }
                     zis.closeEntry()
                     entry = zis.nextEntry
                 }
             }
-            if (count == 0) {
+
+            if (autoBackup && newlyAddedPaths.isNotEmpty()) {
+                backupDir.mkdirs()
+                addedListFile.writeText(newlyAddedPaths.joinToString("\n"))
+            }
+
+            if (installedCount == 0) {
                 "ERR:Tidak ada file yang diekstrak dari ZIP."
+            } else if (autoBackup) {
+                "OK:Terpasang $installedCount file ($backedUpCount di-backup, $addedCount file baru dicatat)."
             } else {
-                "OK:Berhasil memasang $count file ke MLBB."
+                "OK:Terpasang $installedCount file (tanpa backup)."
             }
         } catch (e: Exception) {
             "ERR:Gagal pasang (${e.message})"
@@ -82,22 +106,40 @@ class UserService() : IUserService.Stub() {
     }
 
     override fun restoreBackup(): String {
-        if (!backupDir.exists() || backupDir.listFiles().isNullOrEmpty()) {
-            return "ERR:Belum ada file backup."
+        val backupFilesRoot = File(backupDir, "files")
+        val hasBackedUpFiles = backupFilesRoot.exists() && backupFilesRoot.walkTopDown().any { it.isFile }
+        val hasAddedList = addedListFile.exists()
+
+        if (!hasBackedUpFiles && !hasAddedList) {
+            return "ERR:Belum ada data backup. Pastikan sakelar Backup aktif saat pasang skrip."
         }
-        var count = 0
+
+        var restoredCount = 0
+        var removedCount = 0
         return try {
-            backupDir.walkTopDown().forEach { file ->
-                if (file.isFile) {
-                    val rel = file.relativeTo(backupDir).path
-                    val target = File(mlbbAssetsDir, rel)
-                    target.parentFile?.mkdirs()
-                    file.copyTo(target, overwrite = true)
-                    count++
+            if (hasBackedUpFiles) {
+                backupFilesRoot.walkTopDown().forEach { file ->
+                    if (file.isFile) {
+                        val rel = file.relativeTo(backupFilesRoot).path
+                        val target = File(mlbbAssetsDir, rel)
+                        target.parentFile?.mkdirs()
+                        file.copyTo(target, overwrite = true)
+                        restoredCount++
+                    }
                 }
             }
+
+            if (hasAddedList) {
+                addedListFile.readLines().filter { it.isNotBlank() }.forEach { rel ->
+                    val addedFile = File(mlbbAssetsDir, rel)
+                    if (addedFile.exists() && addedFile.delete()) {
+                        removedCount++
+                    }
+                }
+            }
+
             backupDir.deleteRecursively()
-            "OK:Berhasil restore $count file asli."
+            "OK:Restore selesai ($restoredCount file asli kembali, $removedCount file skrip dihapus)."
         } catch (e: Exception) {
             "ERR:Gagal restore (${e.message})"
         }
