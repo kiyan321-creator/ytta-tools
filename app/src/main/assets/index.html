@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>YTTA Tools</title>
+  <style>
+    :root {
+      --bg-base: #050811;
+      --glass-bg: rgba(10, 14, 26, 0.56);
+      --glass-bg-soft: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-highlight: rgba(255, 255, 255, 0.18);
+      --primary: #38bdf8;
+      --gold: #f5c56b;
+      --success: #34d399;
+      --danger: #f87171;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 16px 36px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Background gambar 9519.jpg + lapisan gelap elegan */
+    .bg-wallpaper {
+      position: fixed;
+      inset: 0;
+      background: url('9519.jpg') center top / cover no-repeat;
+      z-index: 0;
+    }
+
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(5, 8, 17, 0.45) 0%,
+        rgba(5, 8, 17, 0.72) 45%,
+        rgba(5, 8, 17, 0.92) 100%
+      );
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding: 4px 2px;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      object-fit: cover;
+      object-position: center top;
+      border: 1.5px solid rgba(245, 197, 107, 0.55);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .title-wrap h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      background: linear-gradient(135deg, #ffffff 30%, var(--gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-wrap p {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing: 0.2px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(248, 113, 113, 0.16);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.34);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .badge.connected {
+      background: rgba(52, 211, 153, 0.16);
+      color: #a7f3d0;
+      border-color: rgba(52, 211, 153, 0.38);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px) saturate(155%);
+      -webkit-backdrop-filter: blur(18px) saturate(155%);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 var(--glass-highlight);
+    }
+
+    .card-title {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-info {
+      font-size: 0.87rem;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .status-info small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.73rem;
+      margin-top: 3px;
+      opacity: 0.85;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: 0.2px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-sm {
+      padding: 9px 14px;
+      font-size: 0.78rem;
+      border-radius: 11px;
+      white-space: nowrap;
+    }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-primary {
+      width: 100%;
+      color: #fff;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.88), rgba(37, 99, 235, 0.94));
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        0 8px 22px rgba(37, 99, 235, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-gold {
+      width: 100%;
+      background: rgba(245, 197, 107, 0.14);
+      color: var(--gold);
+      border: 1px solid rgba(245, 197, 107, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-danger {
+      width: 100%;
+      background: rgba(248, 113, 113, 0.14);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .file-box {
+      border: 1px dashed rgba(255, 255, 255, 0.25);
+      border-radius: 15px;
+      padding: 20px 14px;
+      text-align: center;
+      margin-bottom: 14px;
+      background: var(--glass-bg-soft);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .file-box:active {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--primary);
+    }
+
+    .file-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .file-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 5px;
+      opacity: 0.85;
+    }
+
+    .option-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 2px 14px;
+      font-size: 0.85rem;
+      color: #f1f5f9;
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      transition: 0.25s;
+      cursor: pointer;
+    }
+
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 2px;
+      bottom: 2px;
+      background: #f8fafc;
+      border-radius: 50%;
+      transition: 0.25s;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    input:checked + .slider {
+      background: rgba(56, 189, 248, 0.8);
+      border-color: rgba(56, 189, 248, 0.95);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    .progress-wrap {
+      margin-top: 12px;
+      display: none;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--gold));
+      transition: width 0.25s ease;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .log-box {
+      background: rgba(3, 6, 14, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 13px;
+      padding: 12px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 0.73rem;
+      color: #e2e8f0;
+      height: 130px;
+      overflow-y: auto;
+      line-height: 1.55;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-wallpaper"></div>
+  <div class="bg-overlay"></div>
+
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <img src="9519.jpg" alt="YTTA Tools" class="brand-logo" />
+        <div class="title-wrap">
+          <h1>YTTA Tools</h1>
+          <p>MLBB Skin Installer • Android 13–16</p>
+        </div>
+      </div>
+      <div id="adbBadge" class="badge">
+        <span class="dot"></span>
+        <span id="adbBadgeText">Terputus</span>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-title">Akses Sistem (iAdb / Shizuku)</div>
+      <div class="status-row">
+        <div class="status-info">
+          <span id="serviceStatus">Menunggu koneksi iAdb / Shizuku...</span>
+          <small>Target: Android/data/com.mobile.legends</small>
+        </div>
+        <button class="btn btn-glass btn-sm" onclick="connectService()">Hubungkan</button>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-title">Paket Skrip Skin (.zip)</div>
+      <div class="file-box" onclick="pickScriptFile()">
+        <div class="file-name" id="selectedFileName">Ketuk untuk pilih file .zip skrip skin</div>
+        <div class="file-meta" id="selectedFileMeta">Mendukung struktur dragon2017 / Art / Audio / UI</div>
+      </div>
+
+      <div class="option-row">
+        <span>Backup file asli sebelum pasang</span>
+        <label class="switch">
+          <input type="checkbox" id="backupToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <button class="btn btn-primary" onclick="installScript()">Pasang Skrip Otomatis</button>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <button class="btn btn-gold" onclick="restoreBackup()">Restore Backup</button>
+        <button class="btn btn-danger" onclick="clearCache()">Hapus Cache</button>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-title">Log Aktivitas</div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+
+  <script>
+    const isAndroidApp = typeof window.AndroidBridge !== "undefined";
+
+    function addLog(msg) {
+      const box = document.getElementById("logBox");
+      const time = new Date().toLocaleTimeString("id-ID", { hour12: false });
+      box.innerHTML += `[${time}] ${msg}<br>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setConnectionStatus(connected, providerName) {
+      const badge = document.getElementById("adbBadge");
+      const badgeText = document.getElementById("adbBadgeText");
+      const statusText = document.getElementById("serviceStatus");
+
+      if (connected) {
+        badge.classList.add("connected");
+        badgeText.textContent = providerName + " Aktif";
+        statusText.textContent = "Terhubung ke folder MLBB via " + providerName;
+      } else {
+        badge.classList.remove("connected");
+        badgeText.textContent = "Terputus";
+        statusText.textContent = "Aktifkan iAdb / Shizuku lalu ketuk Hubungkan";
+      }
+    }
+
+    function connectService() {
+      if (isAndroidApp) {
+        window.AndroidBridge.connectAdbService();
+      } else {
+        addLog("Preview SPCK: Simulasi koneksi iAdb berhasil.");
+        setConnectionStatus(true, "iAdb");
+      }
+    }
+
+    function pickScriptFile() {
+      if (isAndroidApp) {
+        window.AndroidBridge.pickZipFile();
+      } else {
+        document.getElementById("selectedFileName").textContent = "Skin_Gusion_Collector_v2.zip";
+        document.getElementById("selectedFileMeta").textContent = "Siap dipasang • Ukuran: 14.2 MB (Simulasi)";
+        addLog("File dipilih: Skin_Gusion_Collector_v2.zip");
+      }
+    }
+
+    function installScript() {
+      const autoBackup = document.getElementById("backupToggle").checked;
+      const progressWrap = document.getElementById("progressWrap");
+      const progressFill = document.getElementById("progressFill");
+
+      if (isAndroidApp) {
+        window.AndroidBridge.installSelectedZip(autoBackup);
+      } else {
+        progressWrap.style.display = "block";
+        progressFill.style.width = "35%";
+        addLog(autoBackup ? "Membuat backup file asli..." : "Melewati backup...");
+        setTimeout(() => {
+          progressFill.style.width = "75%";
+          addLog("Mengekstrak ke dragon2017/assets/...");
+        }, 500);
+        setTimeout(() => {
+          progressFill.style.width = "100%";
+          addLog("Selesai! Skrip skin berhasil dipasang (Simulasi).");
+        }, 1100);
+      }
+    }
+
+    function restoreBackup() {
+      if (isAndroidApp) {
+        window.AndroidBridge.restoreBackup();
+      } else {
+        addLog("Preview SPCK: Simulasi restore backup selesai.");
+      }
+    }
+
+    function clearCache() {
+      if (isAndroidApp) {
+        window.AndroidBridge.clearMlbbCache();
+      } else {
+        addLog("Preview SPCK: Simulasi hapus cache MLBB selesai.");
+      }
+    }
+
+    window.onFilePicked = function(name, sizeText) {
+      document.getElementById("selectedFileName").textContent = name;
+      document.getElementById("selectedFileMeta").textContent = sizeText;
+      addLog("File dipilih: " + name);
+    };
+
+    window.onProgressUpdate = function(percent, message) {
+      document.getElementById("progressWrap").style.display = "block";
+      document.getElementById("progressFill").style.width = percent + "%";
+      if (message) addLog(message);
+    };
+
+    window.onConnectionChanged = function(connected, providerName) {
+      setConnectionStatus(connected, providerName);
+    };
+
+    addLog("YTTA Tools siap. Silakan hubungkan iAdb atau Shizuku.");
+  </script>
+</body>
+</html>
