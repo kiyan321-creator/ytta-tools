@@ -1,0 +1,61 @@
+name: Build YTTA Tools APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Download iAdb-api Libraries
+        run: |
+          mkdir -p app/libs
+          curl -L -o app/libs/aidl-release.aar https://raw.githubusercontent.com/FileContainer/iAdb-api/main/release/aidl-release.aar
+          curl -L -o app/libs/api-release.aar https://raw.githubusercontent.com/FileContainer/iAdb-api/main/release/api-release.aar
+          curl -L -o app/libs/provider-release.aar https://raw.githubusercontent.com/FileContainer/iAdb-api/main/release/provider-release.aar
+          curl -L -o app/libs/shared-release.aar https://raw.githubusercontent.com/FileContainer/iAdb-api/main/release/shared-release.aar
+
+      - name: Generate App Icon from 9519.jpg
+        run: |
+          pip install pillow
+          python3 - << 'EOF'
+          import os
+          from PIL import Image
+          src = "app/src/main/assets/9519.jpg"
+          out_dir = "app/src/main/res/mipmap-xxxhdpi"
+          os.makedirs(out_dir, exist_ok=True)
+          if os.path.exists(src):
+              img = Image.open(src).convert("RGBA")
+              w, h = img.size
+              side = min(w, h)
+              img = img.crop(((w - side) // 2, 0, (w + side) // 2, side))
+              img = img.resize((512, 512), Image.LANCZOS)
+              img.save(f"{out_dir}/ic_launcher.png")
+              img.save(f"{out_dir}/ic_launcher_round.png")
+          EOF
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YTTA-Tools-Debug
+          path: app/build/outputs/apk/debug/app-debug.apk
